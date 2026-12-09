@@ -1,0 +1,7 @@
+# Restantes ficheiros de texto sempre com quebras de linha LF.
+*.csv text eol=lf
+*.md  text eol=lf
+*.py  text eol=lf
+*.yml text eol=lf
+*.toml text eol=lf
+*.txt text eol=lf

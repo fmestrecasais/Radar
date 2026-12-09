@@ -1,0 +1,12 @@
+# Verificação automática do código (ruff). Corre nos testes de cada Pull Request.
+# Para verificar localmente: pip install -r requirements-dev.txt && ruff check .
+target-version = "py311"
+line-length = 120
+
+[lint]
+select = ["E", "F", "W", "B", "UP", "SIM", "PL"]
+ignore = [
+    "E501",     # linhas longas: os textos em português leem-se melhor numa só linha
+    "PLR0911", "PLR0912", "PLR0913", "PLR0915",  # funções longas (scripts de automação)
+    "PLR2004",  # números fixos (limites e dias)
+]

@@ -1,0 +1,3 @@
+# Ferramentas usadas só nos testes automáticos (não são precisas para o radar).
+# Versão fixa de propósito, para os testes não mudarem de um dia para o outro.
+ruff==0.17.6

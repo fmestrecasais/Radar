@@ -1,0 +1,38 @@
+# Uma vez por mês, o Dependabot verifica se há versões novas das ações do
+# GitHub e das bibliotecas Python. Os testes automáticos correm em cada proposta.
+#
+# NÃO SE FAZ MERGE DESTAS PROPOSTAS: o dependabot[bot] passaria a constar dos
+# contribuidores do repositório. Aplica-se a mesma alteração num commit
+# próprio; o Dependabot fecha a proposta sozinho quando vê a versão nova no
+# main (ver "Manutenção" no README). As propostas levam a etiqueta
+# "não fazer merge".
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "Dependências"
+    labels: ["não fazer merge"]
+    groups:
+      acoes:
+        patterns: ["*"]
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "Dependências"
+    labels: ["não fazer merge"]
+    # Só propõe alterações quando sai uma versão fora dos limites de
+    # requirements.txt (uma versão maior nova). Dentro dos limites, cada
+    # execução já instala a versão mais recente.
+    versioning-strategy: increase-if-necessary
+    ignore:
+      # O verificador de código fica numa versão fixa, para os testes não
+      # mudarem de um dia para o outro; atualiza-se de propósito.
+      - dependency-name: "ruff"
+    groups:
+      python:
+        patterns: ["*"]

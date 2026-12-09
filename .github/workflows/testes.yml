@@ -1,0 +1,42 @@
+name: Testes
+
+# Verifica o código em cada Pull Request e em cada alteração ao main feita à
+# mão. Um X vermelho no Pull Request indica que algo tem de ser corrigido
+# antes do merge. (Os commits automáticos diários não disparam este workflow.)
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Obter o repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      # Os testes não fazem pedidos à internet.
+      - name: Instalar dependências e ferramentas de verificação
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Verificar o código (ruff)
+        run: ruff check .
+
+      - name: Correr os testes
+        run: python -m unittest discover -s testes -v

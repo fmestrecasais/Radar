@@ -1,0 +1,6 @@
+# Dependências do radar, com versões limitadas para evitar que uma versão nova
+# com alterações incompatíveis parta a recolha automática.
+# Dentro destes limites, cada execução instala a versão mais recente.
+# O Dependabot avisa quando sair uma versão fora dos limites (ver README, "Manutenção").
+defusedxml>=0.7.1,<1
+requests>=2.34.2,<3
