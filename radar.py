@@ -8,7 +8,7 @@ Executar no terminal:
                                   ou sempre, com --forcar)
 
 O que faz:
-    1. Lê os feeds RSS das fontes de fontes.csv (Público, ECO, Conselho da UE) e
+    1. Lê os feeds RSS das fontes de fontes.csv (Público e ECO) e
        guarda as notícias cujo título ou resumo tenha alguma das palavras de um tema
        de temas.csv. Cada notícia fica no primeiro tema que corresponder.
     2. Procura menções à FMC em toda a imprensa em português, através da API

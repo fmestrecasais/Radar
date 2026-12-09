@@ -1,12 +1,15 @@
 name: Radar de notícias
 
-# Todos os dias às 07:30 UTC (08:30 em Lisboa no horário de verão): recolhe as
-# notícias novas e avisa se houver menções à FMC. À segunda-feira, publica
-# também o resumo da semana anterior. Também se pode executar à mão no
-# separador "Actions".
+# Recolhe as notícias novas de duas em duas horas, das 06:15 às 22:15 UTC: os
+# feeds só mostram as últimas notícias (o do Público, as últimas 10), por isso
+# uma recolha por dia perdia a maior parte. Avisa se houver menções à FMC.
+# À segunda-feira às 08:00 UTC publica o resumo da semana anterior.
+# Também se pode executar à mão no separador "Actions".
 on:
   schedule:
-    - cron: "30 7 * * *"
+    - cron: "15 6 * * *"        # recolha principal: as falhas geram aviso (Issue)
+    - cron: "15 8-22/2 * * *"   # recolhas extra: as falhas ficam só no registo da execução
+    - cron: "0 8 * * 1"         # segunda-feira: resumo da semana anterior
   workflow_dispatch:
     inputs:
       resumo:
@@ -45,9 +48,8 @@ jobs:
         run: python radar.py recolher
 
       - name: Preparar o resumo semanal
-        env:
-          FORCAR: ${{ inputs.resumo && '--forcar' || '' }}
-        run: python radar.py semanal $FORCAR
+        if: github.event.schedule == '0 8 * * 1' || inputs.resumo
+        run: python radar.py semanal --forcar
 
       - name: Guardar o registo no repositório
         uses: stefanzweifel/git-auto-commit-action@4dc6a2eaa28d93d9006234eba20f1ae71db6dced # v7.3.0
@@ -55,7 +57,8 @@ jobs:
           commit_message: "Atualização automática do radar"
           file_pattern: "dados/noticias.csv"
 
-      # Menções novas à FMC: uma Issue por dia em que apareçam.
+      # Menções novas à FMC: uma Issue por dia; as encontradas mais tarde no
+      # mesmo dia entram como comentário.
       - name: Avisar menções à FMC (Issue)
         if: hashFiles('mencoes.md') != ''
         env:
@@ -63,7 +66,13 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh label create mencao-fmc --color 5319E7 --description "Menção à FMC na imprensa" 2>/dev/null || true
-          gh issue create --title "$(cat mencoes-titulo.txt)" --body-file mencoes.md --label mencao-fmc
+          export TITULO="$(cat mencoes-titulo.txt)"
+          N=$(gh issue list --state open --label mencao-fmc --json number,title --jq '.[] | select(.title == env.TITULO) | .number' | head -1)
+          if [ -n "$N" ]; then
+            gh issue comment "$N" --body-file mencoes.md
+          else
+            gh issue create --title "$TITULO" --body-file mencoes.md --label mencao-fmc
+          fi
 
       # Resumo semanal: o da semana anterior é fechado, para só haver um aberto.
       - name: Publicar o resumo semanal (Issue)
@@ -80,16 +89,25 @@ jobs:
           done
 
       # Se alguma fonte falhou, a execução termina com erro DEPOIS de guardar o
-      # que conseguiu recolher.
+      # que conseguiu recolher, mas só na recolha principal e nas execuções à
+      # mão (nas recolhas extra, o problema fica só no registo da execução,
+      # para não haver avisos de duas em duas horas).
       - name: Verificar se houve problemas
+        id: verificar
         if: always()
+        env:
+          AVISAR: ${{ github.event.schedule == '15 6 * * *' || github.event_name == 'workflow_dispatch' }}
         run: |
           if [ -s erros.txt ]; then
+            echo "houve_erros=true" >> "$GITHUB_OUTPUT"
             echo "## Problemas nesta execução" >> "$GITHUB_STEP_SUMMARY"
             sed 's/^/- /' erros.txt >> "$GITHUB_STEP_SUMMARY"
+            NIVEL=warning; [ "$AVISAR" = "true" ] && NIVEL=error
             # % e quebras de linha são codificados, como pedem os comandos do GitHub Actions
-            sed -e 's/%/%25/g' erros.txt | while IFS= read -r linha; do echo "::error::$linha"; done
-            exit 1
+            sed -e 's/%/%25/g' erros.txt | while IFS= read -r linha; do echo "::$NIVEL::$linha"; done
+            if [ "$AVISAR" = "true" ]; then exit 1; fi
+          else
+            echo "houve_erros=false" >> "$GITHUB_OUTPUT"
           fi
 
       # Quando a execução falha, abre uma Issue (ou comenta a que já estiver
@@ -111,9 +129,9 @@ jobs:
             gh issue create --title "Falha na atualização automática" --label falha-automatica --body "$CORPO"
           fi
 
-      # Quando volta a funcionar, fecha o aviso que estiver aberto.
+      # Quando volta a funcionar (sem nenhum problema), fecha o aviso que estiver aberto.
       - name: Fechar aviso de falha
-        if: success()
+        if: success() && steps.verificar.outputs.houve_erros == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -127,7 +145,7 @@ jobs:
   # dias sem atividade. Nas execuções agendadas, este job pede ao GitHub para
   # manter este workflow ativo, sem commits artificiais.
   manter-ativo:
-    if: github.event_name == 'schedule'
+    if: github.event.schedule == '15 6 * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

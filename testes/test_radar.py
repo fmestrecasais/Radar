@@ -118,9 +118,11 @@ class TestRegisto(Base):
         self.assertEqual(novas, [])
 
     def test_recolha_completa_simulada(self):
+        with open("fontes.csv", "a", encoding="utf-8") as f:
+            f.write("Fonte em baixo;https://exemplo.invalid/feed\n")
         respostas = {
             "https://feeds.feedburner.com/PublicoRSS": RSS,
-            "https://www.consilium.europa.eu/pt/about-site/rss/rss-press-releases/": ATOM,
+            "https://eco.sapo.pt/feed/": ATOM,
         }
 
         class Resposta:
@@ -148,8 +150,8 @@ class TestRegisto(Base):
         self.assertTrue(os.path.exists("mencoes.md"))
         with open("mencoes.md", encoding="utf-8") as f:
             self.assertIn("correiodominho.pt", f.read())
-        self.assertEqual(len(radar.ERROS), 1)  # o ECO "falhou"
-        self.assertIn("ECO", radar.ERROS[0])
+        self.assertEqual(len(radar.ERROS), 1)
+        self.assertIn("Fonte em baixo", radar.ERROS[0])
         with mock.patch.object(radar, "descarregar", side_effect=descarregar):
             self.assertEqual(radar.recolher(agora), [])  # segunda vez: nada de novo
 
