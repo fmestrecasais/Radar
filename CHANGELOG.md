@@ -2,12 +2,13 @@
 
 Registo das alterações relevantes ao projeto, da mais recente para a mais antiga. As recolhas diárias automáticas não constam aqui (ver o histórico de commits).
 
-## 2026-12-09: recolhas de duas em duas horas
+## 2026-12-09: recolhas de duas em duas horas e temas mais precisos
 
 - Os feeds só mostram as últimas notícias (o do Público, as últimas 10; o do ECO, cerca de 20). A primeira execução mostrou que uma recolha por dia perdia a maior parte, por isso o radar passa a recolher de duas em duas horas, das 06:15 às 22:15 UTC.
 - Só a recolha das 06:15 UTC (e as execuções à mão) marca a execução como falhada e abre o aviso; nas recolhas extra, os problemas ficam só no registo da execução.
 - Menções à FMC: uma Issue por dia; as menções encontradas mais tarde no mesmo dia entram como comentário.
 - Retirado o feed do Conselho da UE, que recusa os pedidos automáticos vindos dos servidores do GitHub (erro 403).
+- Temas mais precisos. Na primeira recolha, duas das três notícias estavam no tema errado por causa de palavras comuns no resumo (por exemplo, "As pensões não são sustentáveis?" num artigo de opinião sobre economia). Agora, `temas.csv` tem uma coluna `palavras_so_no_titulo` para essas palavras, algumas palavras ambíguas ("natureza", "mobilidade", "ruído", "solos", "rios") deram lugar a expressões, e o tema mais geral (Sustentabilidade e ESG) passou para o fim, para os temas específicos terem prioridade.
 
 ## 2026-12-09: primeira versão
 

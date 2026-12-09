@@ -84,25 +84,48 @@ def normalizar(texto):
     return " ".join(sem_acentos.lower().split())
 
 
+def _lista_de_palavras(texto):
+    return [p.strip() for p in (texto or "").split("|") if p.strip()]
+
+
+def _padrao(palavras):
+    """Expressão regular com as palavras, cada uma inteira; None se não houver palavras."""
+    if not palavras:
+        return None
+    alternativas = "|".join(re.escape(normalizar(p)) for p in palavras)
+    return re.compile(rf"(?<!\w)(?:{alternativas})(?!\w)")
+
+
 def ler_temas(caminho=FICHEIRO_TEMAS):
-    """[(tema, padrão)] pela ordem do ficheiro. Cada palavra conta como palavra inteira."""
+    """
+    [(tema, padrão do título e do resumo, padrão só do título)] pela ordem do
+    ficheiro. As palavras de "palavras" contam no título e no resumo; as de
+    "palavras_so_no_titulo" (palavras comuns) só no título.
+    """
     temas = []
     for numero, linha in enumerate(ler_csv(caminho), start=2):
         tema = (linha.get("tema") or "").strip()
-        palavras = [p.strip() for p in (linha.get("palavras") or "").split("|") if p.strip()]
-        if not tema or not palavras:
+        palavras = _lista_de_palavras(linha.get("palavras"))
+        so_no_titulo = _lista_de_palavras(linha.get("palavras_so_no_titulo"))
+        if not tema or not (palavras or so_no_titulo):
             registar_erro(f"temas.csv: a linha {numero} não tem tema ou palavras e foi ignorada.")
             continue
-        alternativas = "|".join(re.escape(normalizar(p)) for p in palavras)
-        temas.append((tema, re.compile(rf"(?<!\w)(?:{alternativas})(?!\w)")))
+        temas.append((tema, _padrao(palavras), _padrao(so_no_titulo)))
     return temas
 
 
-def classificar(temas, *textos):
-    """Primeiro tema cujas palavras aparecem no título ou no resumo; None se nenhum."""
-    texto = normalizar(" ".join(t or "" for t in textos))
-    for tema, padrao in temas:
-        if padrao.search(texto):
+def classificar(temas, titulo, resumo=""):
+    """
+    Primeiro tema com uma das palavras no título ou no resumo, ou uma das
+    palavras "só no título" no título; None se nenhum. O título e o resumo
+    são vistos em separado, para uma expressão não juntar o fim de um ao
+    início do outro.
+    """
+    titulo, resumo = normalizar(titulo or ""), normalizar(resumo or "")
+    for tema, padrao, padrao_titulo in temas:
+        if padrao and (padrao.search(titulo) or padrao.search(resumo)):
+            return tema
+        if padrao_titulo and padrao_titulo.search(titulo):
             return tema
     return None
 
@@ -253,7 +276,7 @@ def resumo_semanal(registo, temas, hoje):
     titulo = f"Radar de notícias: semana de {inicio:%d/%m} a {fim:%d/%m/%Y}"
     partes = [f"Notícias de **{inicio:%d/%m} a {fim:%d/%m/%Y}** que correspondem aos temas do radar "
               f"({len(da_semana)} no total). Os temas e as palavras estão em `temas.csv`."]
-    for tema, _ in temas:
+    for tema, *_ in temas:
         do_tema = sorted((n for n in da_semana if n["tema"] == tema), key=lambda n: (n["data"], n["hora"]),
                          reverse=True)
         partes += ["", f"## {tema} ({len(do_tema)})", ""]

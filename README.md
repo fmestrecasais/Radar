@@ -70,17 +70,19 @@ Tudo corre na nuvem, sem custos, com Python e [GitHub Actions](https://github.co
 
 ## Temas
 
-Cada linha de [`temas.csv`](temas.csv) tem o nome do tema e as palavras, separadas por `|`:
+Cada linha de [`temas.csv`](temas.csv) tem o nome do tema e duas listas de palavras, separadas por `|`:
 
 ```
-tema;palavras
-Clima e energia;alterações climáticas|descarbonização|energias renováveis|...
+tema;palavras;palavras_so_no_titulo
+Clima e energia;alterações climáticas|descarbonização|...;climática|carbono|...
 ```
 
-- Uma notícia entra num tema quando o título ou o resumo têm uma dessas palavras ou expressões, **inteiras** (sem contar maiúsculas nem acentos). Por exemplo, `ESG` não apanha "esgoto".
-- Cada notícia fica no **primeiro** tema que corresponder, pela ordem do ficheiro. O primeiro é sempre "Menções à FMC".
-- Para afinar: se um tema traz notícias a mais, troca palavras soltas por expressões ("qualidade do ar" em vez de "ar"); se falham notícias, acrescenta palavras.
-- Não uses `;` dentro das palavras.
+- **`palavras`** contam no título e no resumo da notícia. São expressões claras, como "economia circular" ou "qualidade do ar".
+- **`palavras_so_no_titulo`** são palavras comuns, que só contam no título. No resumo traziam notícias a mais: na primeira recolha, a frase "As pensões não são sustentáveis?" levou um artigo de opinião sobre economia para "Sustentabilidade e ESG".
+- As palavras contam **inteiras**, sem contar maiúsculas nem acentos. Por exemplo, `ESG` não apanha "esgoto".
+- Cada notícia fica no **primeiro** tema que corresponder, pela ordem do ficheiro. O primeiro é sempre "Menções à FMC" e o mais geral, "Sustentabilidade e ESG", fica no fim, para que "construção sustentável" fique em "Cidades e construção".
+- Para afinar: se um tema traz notícias a mais, passa a palavra para `palavras_so_no_titulo` ou troca-a por expressões ("qualidade do ar" em vez de "ar"); se falham notícias, acrescenta palavras.
+- Não uses `;` dentro das palavras. A última coluna pode ficar vazia.
 
 ## Fontes
 

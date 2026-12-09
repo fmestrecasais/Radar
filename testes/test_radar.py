@@ -73,6 +73,34 @@ class TestTemas(Base):
         self.assertIsNone(radar.classificar(temas, "Mesgdeltas e outras palavras"))  # "ESG" só como palavra
         self.assertIsNone(radar.classificar(temas, "Resultados do campeonato"))
 
+    def test_palavras_comuns_so_no_titulo(self):
+        temas = radar.ler_temas()
+        # caso real da primeira recolha: artigo de opinião sobre economia
+        self.assertIsNone(radar.classificar(temas, "Bruxelas cada vez mais socialista: sem ricos não há prosperidade",
+                                            "As pensões não são sustentáveis?"))
+        self.assertEqual(radar.classificar(temas, "Empresas mais sustentáveis"), "Sustentabilidade e ESG")
+        self.assertEqual(radar.classificar(temas, "Plano do Governo", "Aposta na economia circular"),
+                         "Sustentabilidade e ESG")
+        self.assertEqual(radar.classificar(temas, "Bruxelas aprova apoios às empresas pelos custos do carbono"),
+                         "Clima e energia")
+        self.assertIsNone(radar.classificar(temas, "Clima de tensão no Parlamento", "Um ecossistema de startups"))
+
+    def test_titulo_e_resumo_em_separado(self):
+        temas = radar.ler_temas()
+        self.assertIsNone(radar.classificar(temas, "Nova lei para a economia", "Circular do Ministério"))
+
+    def test_tema_especifico_antes_do_geral(self):
+        temas = radar.ler_temas()
+        self.assertEqual(radar.classificar(temas, "Construção sustentável ganha peso"), "Cidades e construção")
+        self.assertEqual(radar.classificar(temas, "Floresta sustentável"), "Natureza e biodiversidade")
+
+    def test_ficheiro_sem_a_coluna_so_no_titulo(self):
+        with open("temas.csv", "w", encoding="utf-8") as f:
+            f.write("tema;palavras\nMenções à FMC;Mestre Casais\nClima;descarbonização\n")
+        temas = radar.ler_temas()
+        self.assertEqual(radar.classificar(temas, "Plano", "Metas de descarbonização"), "Clima")
+        self.assertEqual(radar.ERROS, [])
+
     def test_tema_mal_escrito(self):
         with open("temas.csv", "a", encoding="utf-8") as f:
             f.write("Tema sem palavras;\n")
