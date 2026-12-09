@@ -129,6 +129,32 @@ class TestFeeds(Base):
             radar.ler_feed(bomba)
 
 
+class TestGdelt(Base):
+    def _erro(self, estado):
+        resposta = mock.Mock(status_code=estado)
+        return radar.requests.HTTPError(f"{estado} Client Error", response=resposta)
+
+    def test_tenta_de_novo_quando_ha_pedidos_a_mais(self):
+        ok = mock.Mock(json=lambda: {"articles": [{"title": "Fundação Mestre Casais", "url": "https://x/1",
+                                                   "seendate": "20261208T060000Z", "domain": "x"}]})
+        with mock.patch.object(radar, "descarregar", side_effect=[self._erro(429), ok]), \
+                mock.patch.object(radar.time, "sleep") as dormir:
+            self.assertEqual(len(radar.mencoes_gdelt()), 1)
+        dormir.assert_called_once_with(radar.ESPERAS_GDELT[0])
+
+    def test_429_persistente_nao_e_falha(self):
+        with mock.patch.object(radar, "descarregar", side_effect=lambda url, **_: (_ for _ in ()).throw(
+                self._erro(429)) if url == radar.URL_GDELT else mock.Mock(content=RSS)), \
+                mock.patch.object(radar.time, "sleep"):
+            radar.recolher(datetime.datetime(2026, 12, 8, 7, 30, tzinfo=LISBOA))
+        self.assertEqual(radar.ERROS, [])
+
+    def test_outros_erros_contam_como_falha(self):
+        with mock.patch.object(radar, "descarregar", side_effect=self._erro(500)), \
+                self.assertRaises(radar.requests.HTTPError):
+            radar.mencoes_gdelt()
+
+
 class TestRegisto(Base):
     def test_ligacoes_iguais_sem_rastreio(self):
         self.assertEqual(radar.chave_ligacao("https://WWW.Publico.pt/a/?utm_source=x&id=2"),
