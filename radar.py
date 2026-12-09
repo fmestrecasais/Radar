@@ -29,6 +29,7 @@ import html
 import os
 import re
 import sys
+import time
 import unicodedata
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
@@ -186,10 +187,32 @@ def descarregar(url, **params):
     return resposta
 
 
+class GdeltOcupado(Exception):
+    """O GDELT recusou o pedido por excesso de pedidos (erro 429)."""
+
+
+ESPERAS_GDELT = (10, 30)  # segundos entre tentativas quando o GDELT responde 429
+
+
 def mencoes_gdelt(dias=3):
-    """Menções à FMC na imprensa em português (API pública do GDELT)."""
-    resposta = descarregar(URL_GDELT, query=f"{PESQUISA_GDELT} sourcelang:portuguese", mode="artlist",
-                           format="json", maxrecords="100", timespan=f"{dias}d", sort="datedesc")
+    """
+    Menções à FMC na imprensa em português (API pública do GDELT).
+
+    O GDELT limita os pedidos por endereço, e os servidores do GitHub são
+    partilhados, por isso o erro 429 (pedidos a mais) é frequente. Tenta mais
+    duas vezes e, se continuar, levanta GdeltOcupado.
+    """
+    for espera in (*ESPERAS_GDELT, None):
+        try:
+            resposta = descarregar(URL_GDELT, query=f"{PESQUISA_GDELT} sourcelang:portuguese", mode="artlist",
+                                   format="json", maxrecords="100", timespan=f"{dias}d", sort="datedesc")
+            break
+        except requests.HTTPError as e:
+            if e.response is None or e.response.status_code != 429:
+                raise
+            if espera is None:
+                raise GdeltOcupado("o GDELT recusou o pedido por excesso de pedidos (429)") from e
+            time.sleep(espera)
     try:
         artigos = resposta.json().get("articles", [])
     except ValueError as e:  # o GDELT responde em texto quando a pesquisa é inválida
@@ -325,6 +348,10 @@ def recolher(agora=None):
         mencoes = mencoes_gdelt()
         encontradas += [{**n, "tema": TEMA_MENCOES} for n in mencoes]
         print(f"GDELT: {len(mencoes)} menções nos últimos dias.")
+    except GdeltOcupado as e:
+        # não é falha: cada pesquisa cobre os últimos 3 dias, e a recolha seguinte apanha o que faltou
+        falhas += 1
+        print(f"[aviso] GDELT (menções à FMC): {e}. Fica para a recolha seguinte.")
     except Exception as e:
         falhas += 1
         registar_erro(f"GDELT (menções à FMC): {str(e).splitlines()[0][:200]}")

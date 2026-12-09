@@ -120,6 +120,8 @@ O radar **guarda sempre** o que conseguiu recolher, e uma fonte que falhe não i
 |---|---|---|
 | `<fonte>: não foi possível ler o feed` | O site esteve em baixo ou mudou o endereço do feed | Normalmente resolve-se no dia seguinte. Se persistir, confirmar o endereço em `fontes.csv` |
 | `GDELT (menções à FMC): ...` | O serviço do GDELT esteve indisponível | Resolve-se sozinho: as menções dos últimos 3 dias são procuradas de novo em cada recolha |
+
+O GDELT limita os pedidos por endereço e os servidores do GitHub são partilhados, por isso às vezes responde "pedidos a mais" (erro 429). O radar tenta mais duas vezes e, se continuar, deixa um aviso no registo da execução, sem abrir a Issue de falha: a recolha seguinte procura de novo os últimos 3 dias.
 | `temas.csv: a linha N ...` ou `fontes.csv: ...` | Uma linha mal escrita | Corrigir essa linha (campos separados por `;`) |
 | `Nenhuma fonte respondeu` | Problema de rede no GitHub | Executar à mão mais tarde |
 
